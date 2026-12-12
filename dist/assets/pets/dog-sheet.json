@@ -1,0 +1,32 @@
+{
+  "image": "dog-sheet.png",
+  "frameWidth": 58,
+  "frameHeight": 58,
+  "animations": {
+    "idle": {
+      "row": 0,
+      "frames": 4,
+      "msPerFrame": 280
+    },
+    "walk": {
+      "row": 1,
+      "frames": 6,
+      "msPerFrame": 130
+    },
+    "run": {
+      "row": 2,
+      "frames": 4,
+      "msPerFrame": 95
+    },
+    "jump": {
+      "row": 3,
+      "frames": 3,
+      "msPerFrame": 170
+    },
+    "sad": {
+      "row": 4,
+      "frames": 2,
+      "msPerFrame": 420
+    }
+  }
+}

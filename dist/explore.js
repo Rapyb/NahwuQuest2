@@ -34,7 +34,7 @@ function explore(host,{theme,stops,name,skin,initial=64,enter,allowed=()=>true})
   activeTrail?.destroy();
   const width=Math.max(1800,stops.length*380+240);
   const anchors=stops.map((s,i)=>Math.round((i+0.5)*width/Math.max(1,stops.length)));
-  let x=initial,target=null,dir=0,height=0,velocity=0,jumps=0,last=performance.now(),frame;
+  let x=initial,target=null,dir=0,height=0,velocity=0,jumps=0,last=performance.now(),frame,facing=1,moving=false;
   const controller=new AbortController(), events={signal:controller.signal};
   const viewport=document.createElement('div'),stage=document.createElement('div');
   viewport.className='trailView';viewport.tabIndex=0;viewport.setAttribute('aria-label','Peta eksplorasi '+name);
@@ -57,11 +57,20 @@ function explore(host,{theme,stops,name,skin,initial=64,enter,allowed=()=>true})
   });
   function floorAt(px){return obstacles.find(o=>px>o.left&&px<o.right)?.top||0}
   height=floorAt(x);
-  function actor(label,outfit,mine,gear,character,accessory){
+  // Karakter beranimasi (diam / berlari / melompat) + pet yang mengikuti di belakang.
+  function actor(label,look,mine){
     const el=document.createElement('div');el.className='trailActor'+(mine?' mine':'');
-    el.append(heading('small',label),portrait(outfit,gear,character,accessory));stage.append(el);return el;
+    const poses={};for(const p of ['idle','run','jump']){const c=heroCanvas({skin:look.skin||0,gear:look.gear||0,character:look.character||0,accessory:look.accessory||0},p);c.hidden=p!=='idle';poses[p]=c}
+    el.append(heading('small',label),...Object.values(poses));stage.append(el);
+    const petEl=document.createElement('div');petEl.className='trailPet'+(mine?' mine':'');
+    const pet=typeof petCanvas==='function'?petCanvas(look.pet||'dog','idle',64,look.petSkin||0):null;if(pet)petEl.append(pet);stage.append(petEl);
+    return {el,poses,cur:'idle',petEl,pet,petX:null,petState:'idle',
+      pose(p){if(p===this.cur)return;this.poses[this.cur].hidden=true;this.poses[p].hidden=false;this.cur=p},
+      petTo(px,face,state,lift){this.petX=this.petX==null?px:this.petX+(px-this.petX)*.14;this.petEl.style.left=Math.round(this.petX)+'px';this.petEl.style.transform='translate(-50%,'+Math.round(-lift)+'px)';this.petEl.classList.toggle('faceLeft',face<0);if(this.pet&&state!==this.petState){this.petState=state;this.pet.setState(state)}},
+      remove(){el.remove();petEl.remove()}};
   }
-  const self=actor(user.name,skin,true,user.gear||0,user.character||0,user.accessory||0), peers=new Map();
+  const myLook={skin,gear:user.gear||0,character:user.character||0,accessory:user.accessory||0,pet:user.pet||'dog',petSkin:user.petSkin||0};
+  const me=actor(user.name,myLook,true), self=me.el, peers=new Map();
   function jump(){if(height===floorAt(x)&&!dialog.open){velocity=635;height+=.01;jumps++}}
   function nearby(){return anchors.findIndex((a,i)=>Math.abs(a-x)<=76&&allowed(i))}
   function interact(){const i=nearby();if(i>=0)enter(i)}
@@ -104,7 +113,14 @@ function explore(host,{theme,stops,name,skin,initial=64,enter,allowed=()=>true})
     if(height>floor||velocity>0){velocity-=1550*dt;height=Math.max(floor,height+velocity*dt)}
     if(height===floor)velocity=0;
     self.style.left=Math.round(x)+'px';self.style.transform='translate(-50%,'+Math.round(-height)+'px)';
-    self.classList.toggle('walking',!!dx&&!blocked&&height===floor);
+    if(dx<0)facing=-1;else if(dx>0)facing=1;
+    moving=!!dx&&!blocked;
+    self.classList.toggle('faceLeft',facing<0);
+    self.classList.toggle('walking',moving&&height===floor);
+    me.pose(height>floor?'jump':moving?'run':'idle');
+    {const gap=Math.abs(x-facing*70-(me.petX??x));me.petTo(x-facing*70,moving?facing:Math.sign(x-(me.petX??x))||facing,height>floor+20?'jump':gap>60?'run':moving||gap>8?'walk':'idle',Math.max(0,height-floor)*.6+floorAt(me.petX??x))}
+    const tnow=performance.now();
+    for(const peer of peers.values()){peer.pose(tnow<peer.jumpUntil?'jump':tnow<peer.moveUntil?'run':'idle');peer.petTo(peer.x-peer.face*70,peer.face,tnow<peer.moveUntil?'walk':'idle',floorAt(peer.x))}
     viewport.scrollLeft=x-viewport.clientWidth*.45;
     const i=nearby();use.disabled=i<0;
     const hint=blocked?'Lompat untuk melewati '+barriers[theme][0]+'.':i<0?(stops.length?'Dekati lokasi quest.':'Wilayah ini belum memiliki quest.'):siteAt(theme,i)[0]+' · '+stops[i];
@@ -113,21 +129,23 @@ function explore(host,{theme,stops,name,skin,initial=64,enter,allowed=()=>true})
   }
   frame=requestAnimationFrame(tick);
   const api={
-    pose:()=>({x:Math.round(x),jump:jumps,skin,gear:user.gear||0,character:user.character||0,accessory:user.accessory||0}),
+    pose:()=>({x:Math.round(x),jump:jumps,facing,skin,gear:user.gear||0,character:user.character||0,accessory:user.accessory||0,pet:user.pet||'dog',petSkin:user.petSkin||0}),
+    state:()=>({x,facing,moving,airborne:height>floorAt(x)}),
     goto:i=>{target=anchors[i];viewport.focus({preventScroll:true})},
     mark:i=>nodes.forEach((b,j)=>b.classList.toggle('goal',i===j)),
     sync(members){
       const present=new Set();
       members.filter(m=>!m.me&&!m.left).forEach((m,j)=>{
         present.add(m.avatar);let peer=peers.get(m.avatar);
-        if(!peer||peer.skin!==m.skin||peer.gear!==m.gear||peer.character!==m.character||peer.accessory!==m.accessory){peer?.el.remove();peer={el:actor(m.name,m.skin||0,false,m.gear||0,m.character||0,m.accessory||0),accessory:m.accessory,jump:m.jump,skin:m.skin,gear:m.gear,character:m.character};peers.set(m.avatar,peer)}
+        if(!peer||peer.skin!==m.skin||peer.gear!==m.gear||peer.character!==m.character||peer.accessory!==m.accessory||peer.petId!==m.pet){peer?.remove();peer=Object.assign(actor(m.name,m,false),{accessory:m.accessory,jump:m.jump,skin:m.skin,gear:m.gear,character:m.character,petId:m.pet,x:m.x,face:1,moveUntil:0,jumpUntil:0});peers.set(m.avatar,peer)}
         peer.el.style.bottom='calc(15% + '+(4+j*8+floorAt(m.x))+'px)';
+        const face=m.facing||(m.x<peer.x?-1:m.x>peer.x?1:peer.face||1);peer.el.classList.toggle('faceLeft',face<0);peer.face=face;if(Math.abs(m.x-peer.x)>2)peer.moveUntil=performance.now()+650;peer.x=m.x;peer.petEl.style.bottom=peer.el.style.bottom;
         peer.el.style.left=m.x+'px';
-        if(peer.jump!==m.jump){peer.el.animate([{translate:'0 0'},{translate:'0 -105px'},{translate:'0 0'}],550);peer.jump=m.jump}
+        if(peer.jump!==m.jump){peer.el.animate([{translate:'0 0'},{translate:'0 -105px'},{translate:'0 0'}],550);peer.jump=m.jump;peer.jumpUntil=performance.now()+550}
       });
-      for(const [id,p] of peers)if(!present.has(id)){p.el.remove();peers.delete(id)}
+      for(const [id,p] of peers)if(!present.has(id)){p.remove();peers.delete(id)}
     },
-    destroy(){controller.abort();cancelAnimationFrame(frame);if(activeTrail===api)activeTrail=null}
+    destroy(){controller.abort();cancelAnimationFrame(frame);for(const p of peers.values())p.remove();if(activeTrail===api)activeTrail=null}
   };
   activeTrail=api;return api;
 }

@@ -17,6 +17,8 @@ def schema(db):
         "catalog(id INTEGER PRIMARY KEY, body TEXT, revision INTEGER)",
         "revoked_arena(id TEXT PRIMARY KEY)",
         "attempts(login TEXT PRIMARY KEY, count INTEGER, since BIGINT)",
+        "town(owner TEXT PRIMARY KEY, seen BIGINT, body TEXT)",
+        "chat(id TEXT PRIMARY KEY, stamp BIGINT, owner TEXT, body TEXT)",
     ):
         db.execute("CREATE TABLE IF NOT EXISTS " + definition)
     if not db.execute("SELECT id FROM catalog WHERE id=1").fetchone():
@@ -71,6 +73,10 @@ def valid_profile(p, worlds):
     def unlocked(key, thresholds):
         value = p.get(key, 0)
         return value if type(value) is int and 0 <= value < len(thresholds) and thresholds[value] <= len(done) else 0
+    pet = p.get("pet", "dog")
+    pet = pet if isinstance(pet, str) and PET_GATES.get(pet, 99) <= len(done) else "dog"
+    pet_skin = p.get("petSkin", 0)
+    pet_skin = pet_skin if type(pet_skin) is int and 0 <= pet_skin < PET_SKINS.get(pet, 1) else 0
     visible = active_worlds(worlds)
     active_ids = {q["id"] for w in visible for q in w["quests"]}
     key = p.get("worldKey", p.get("world", 0))
@@ -80,9 +86,112 @@ def valid_profile(p, worlds):
                        and 0 < n < len(quests[i]["questions"])},
                 character=character if type(character) is int and 0<=character<12 else 0,
                 gear=unlocked("gear",[0,4,8,12,2,7,5,3,4,9,10,15,7,3,6,4,5,11,6,8,9,2,3,4,5]),
-                accessory=unlocked("accessory",[0,2,4,6,8,1,3,5,7,9,11,14,18]),
+                accessory=unlocked("accessory",ACCESSORY_GATES),
+                pet=pet, petSkin=pet_skin, adventure=valid_adventure(p.get("adventure")),
                 skin=skin if type(skin) is int and 0 <= skin < len(gates) and gates[skin] <= len(done) else 0,
                 world=world, worldKey=visible[world]["key"] if visible else None)
+
+
+ACCESSORY_GATES = [0,2,4,6,8,1,3,5,7,9,11,14,18,9,6,4,8,7,3,5,1,12,2,5,6,1,2,4,10,3,5,7,9,6,6,8,3,2,4,1,5,1,2,3,4,5,8]
+PET_GATES = {"dog":0,"cat":2,"dragon":6,"lion":9,"fox":3,"owl":5,"bunny":1,"slime":1,"phoenix":12,"panda":4,"wolf":7,"spirit":18}
+PET_SKINS = {"cat":3}
+QUEST_STATES = ("active", "ready", "done")
+
+
+def valid_adventure(a):
+    """Progres dunia terbuka (quest warga, benda yang diambil). Data kecil dan bentuknya dibatasi."""
+    if not isinstance(a, dict):
+        return {}
+    key = re.compile(r"^[A-Za-z0-9_-]{1,16}$")
+    quests, prog, got = a.get("quests", {}), a.get("prog", {}), a.get("got", {})
+    out = {"quests": {}, "prog": {}, "got": {}}
+    if isinstance(quests, dict):
+        for k, v in list(quests.items())[:200]:
+            if isinstance(k, str) and key.match(k) and v in QUEST_STATES:
+                out["quests"][k] = v
+    if isinstance(prog, dict):
+        for k, v in list(prog.items())[:200]:
+            if isinstance(k, str) and key.match(k) and isinstance(v, list) and len(v) <= 8 and all(type(n) is int and 0 <= n <= 99 for n in v):
+                out["prog"][k] = v
+    if isinstance(got, dict):
+        for k, v in list(got.items())[:100]:
+            if isinstance(k, str) and key.match(k) and v is True:
+                out["got"][k] = True
+    return out
+
+
+TOWN_TTL = 12000          # ms: pemain dianggap online di kota bila mengirim posisi dalam 12 detik terakhir
+CHAT_KEEP = 30 * 60000    # ms: pesan kota disimpan 30 menit
+BLOCKED = ("bangsat", "goblok", "tolol", "kontol", "memek", "ngentot", "jancok", "bajingan", "keparat", "fuck", "shit", "bitch")
+SCENE = re.compile(r"^[a-z0-9-]{1,24}$")
+
+
+def public_id(owner):
+    return hashlib.sha256(("town:" + owner).encode()).hexdigest()[:12]
+
+
+def clean_chat(text):
+    text = " ".join("".join(ch for ch in text if ch.isprintable()).split())[:120]
+    lowered = text.casefold()
+    for word in BLOCKED:
+        start = lowered.find(word)
+        while start >= 0:
+            text = text[:start] + "*" * len(word) + text[start + len(word):]
+            lowered = text.casefold()
+            start = lowered.find(word)
+    return text
+
+
+def town_action(db, owner, data):
+    """Kota NAHWUTOPIA: kehadiran pemain online + chat khusus kota."""
+    now_ms = int(time.time() * 1000)
+    action = data.get("action")
+    if action == "leaveTown":
+        db.execute("DELETE FROM town WHERE owner=?", (owner,))
+        return {"ok": True}
+    stored = json.loads(db.execute("SELECT profile FROM accounts WHERE id=?", (owner,)).fetchone()[0])
+    me = public_id(owner)
+    if action == "say":
+        row = db.execute("SELECT seen,body FROM town WHERE owner=?", (owner,)).fetchone()
+        check(row and now_ms - row[0] < TOWN_TTL and not json.loads(row[1])["scene"].startswith("isle"),
+              "Chat hanya tersedia saat berada di Kota NAHWUTOPIA.")
+        text = data.get("text")
+        check(isinstance(text, str), "Pesan tidak valid.")
+        text = clean_chat(text)
+        check(text, "Pesan masih kosong.")
+        last = db.execute("SELECT MAX(stamp) FROM chat WHERE owner=?", (owner,)).fetchone()[0]
+        check(not last or now_ms - last >= 1500, "Tunggu sebentar sebelum mengirim pesan lagi.")
+        body = {"name": stored["name"], "text": text, "from": me, "teacher": teacher(owner)}
+        db.execute("INSERT INTO chat VALUES (?,?,?,?)", (secrets.token_hex(8), now_ms, owner, json.dumps(body)))
+    pose = data.get("pose")
+    if isinstance(pose, dict):
+        scene = pose.get("scene")
+        num = lambda v, hi: float(v) if type(v) in (int, float) and 0 <= v <= hi else 0.0
+        if isinstance(scene, str) and SCENE.match(scene):
+            look = {k: stored.get(k, 0) for k in ("character", "skin", "gear", "accessory")}
+            look.update(pet=stored.get("pet", "dog"), petSkin=stored.get("petSkin", 0))
+            body = {"name": stored["name"], "look": look, "scene": scene, "x": round(num(pose.get("x"), 4096), 1),
+                    "y": round(num(pose.get("y"), 4096), 1), "facing": -1 if pose.get("facing") == -1 else 1,
+                    "moving": pose.get("moving") is True, "teacher": teacher(owner)}
+            db.execute("INSERT INTO town VALUES (?,?,?) ON CONFLICT(owner) DO UPDATE SET seen=excluded.seen, body=excluded.body",
+                       (owner, now_ms, json.dumps(body)))
+    db.execute("DELETE FROM town WHERE seen<?", (now_ms - 10 * TOWN_TTL,))
+    db.execute("DELETE FROM chat WHERE stamp<?", (now_ms - CHAT_KEEP,))
+    players = []
+    for ident, seen, raw in db.execute("SELECT owner,seen,body FROM town WHERE seen>=?", (now_ms - TOWN_TTL,)).fetchall():
+        if ident == owner:
+            continue
+        body = json.loads(raw)
+        if body["scene"].startswith("isle"):
+            continue
+        players.append({"id": public_id(ident), **body})
+    since = data.get("since", 0)
+    since = since if type(since) is int and since >= 0 else 0
+    rows = db.execute("SELECT stamp,body FROM chat WHERE stamp>? ORDER BY stamp DESC LIMIT 40", (since,)).fetchall()
+    chat = [{"at": stamp, **json.loads(raw)} for stamp, raw in reversed(rows)]
+    for m in chat:
+        m["mine"] = m["from"] == me
+    return {"players": players, "chat": chat, "now": now_ms, "me": me}
 
 
 def delete_player(db, target, login):
@@ -92,6 +201,8 @@ def delete_player(db, target, login):
     old_token=json.loads(row[1])["arenaToken"]
     key=token_hash(old_token)
     db.execute("DELETE FROM sessions WHERE owner=?", (target,))
+    db.execute("DELETE FROM town WHERE owner=?", (target,))
+    db.execute("DELETE FROM chat WHERE owner=?", (target,))
     db.execute("DELETE FROM attempts WHERE login=?", (login,))
     db.execute("DELETE FROM accounts WHERE id=?", (target,))
     db.execute("INSERT INTO revoked_arena VALUES (?) ON CONFLICT(id) DO NOTHING", (key,))
@@ -168,6 +279,8 @@ def account_action(db, data):
     if action == "logout":
         db.execute("DELETE FROM sessions WHERE digest=?", (token_hash(session),))
         return {"ok":True}
+    if action in ("town", "say", "leaveTown"):
+        return town_action(db, owner, data)
     if action in ("listPlayers","deletePlayer"):
         check(teacher(owner), "Hanya guru yang dapat mengelola akun.")
         if action=="deletePlayer":
@@ -246,7 +359,13 @@ def account_action(db, data):
             if target is None:
                 target = {"id":1+max((i for w in worlds for i in [*w.get("retired", []), *(q["id"] for q in w["quests"])]), default=-1)}
                 quests.append(target)
+            npc = data.get("npc")
+            check(npc is None or (type(npc) is int and 0 <= npc <= 3), "NPC pemberi materi tidak valid.")
             target.update(lesson=lesson,questions=questions)
+            if npc is None:
+                target.pop("npc", None)
+            else:
+                target["npc"] = npc
         version += 1
         db.execute("UPDATE catalog SET body=?,revision=? WHERE id=1",(json.dumps(worlds),version))
         return dict(worlds=active_worlds(worlds),version=version)

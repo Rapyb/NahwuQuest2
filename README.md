@@ -1,57 +1,111 @@
-# NahwuQuest — Atlas Nahwu dan Studio Guru
+# NAHWUTOPIA — Petualangan Nahwu
 
-## Mulai bermain
-Buka Home → Daftar akun. Pilih nama pengguna untuk masuk, kata sandi minimal 8 karakter, dan nama karakter yang tampil di game. Pilihan **Tetap masuk di perangkat ini** menyimpan sesi hingga 30 hari. Di komputer bersama gunakan **Keluar akun** setelah bermain. Masuk kembali dengan nama pengguna dan kata sandi yang sama dari perangkat lain untuk melanjutkan. Mengganti nama karakter tidak mengubah nama pengguna.
+Game edukasi pixel art untuk belajar nahwu (tata bahasa Arab). Pemain menjelajahi pulau-pulau melayang, belajar dari NPC guru, mengumpulkan perlengkapan dan pet, lalu balapan dengan teman di arena multiplayer. Ini versi baru dari NahwuQuest: akun, progres, materi guru, dan database lama tetap dipakai.
 
-## Membawa data lama
-Daftar dari browser, perangkat, dan alamat situs tempat profil lama dimainkan. Pada formulir Daftar pilih **Progres awal → Impor profil lokal**. Periksa nama karakter, lalu daftar. Quest, langkah latihan, skin, wilayah, dan identitas arena lama yang tersedia ikut dibawa. Rank lama membutuhkan database arena yang sama. Profil lama tanpa password adalah data lokal yang dapat dipilih oleh pengguna perangkat tersebut. Impor dilakukan ketika membuat akun.
+## Fitur
 
-## Mengaktifkan Studio Guru
-1. Daftar akun pribadi, lalu salin **ID akun** yang muncul di menu **Karakter**.
-2. Sebagai pemilik proyek, isi environment variable server `TEACHER_ACCOUNT_IDS` dengan ID tersebut (pisahkan beberapa ID dengan koma tanpa spasi). Di Vercel pilih **Settings → Environment Variables**, aktifkan untuk Production, lalu redeploy. Pada server lokal, set variabel sebelum menjalankan ulang Python dengan database yang sama.
-3. Muat ulang game. Buka **Studio Guru** untuk membuat atau mengubah map dan quest, termasuk materi bawaan. Pada tiap quest, isi 1–30 soal, satu jawaban benar, dua pengecoh, dan pembahasan opsional. Tekan **Terbitkan**. Siswa yang sudah membuka game perlu memuat ulang. Quest yang selesai hanya memberi 50 XP sekali. Studio mengatur latihan Atlas. Lobi multiplayer memakai bank soal balapan tersendiri.
+- **Akses tamu dibatasi.** Sebelum masuk, pemain hanya bisa membuka **Home**, yaitu layar pembuka dengan formulir Masuk dan Daftar. Halaman lain (Atlas, Quest, Karakter, Peringkat, Lobi, Studio) otomatis kembali ke Home.
+- **Studio Guru hanya untuk akun guru.** Menu Studio hanya muncul untuk ID akun yang tercantum di `TEACHER_ACCOUNT_IDS`. Server juga memeriksa ulang setiap aksi guru, jadi akun biasa tidak bisa memanggilnya lewat API.
+- **Atlas pulau.** Kota NAHWUTOPIA menjadi pulau pusat, dan setiap wilayah materi menjadi satu pulau pelajaran. Karakter dan pet berjalan menyeberangi jembatan ke pulau tujuan.
+- **Peta jelajah.** Kota dan setiap pulau bisa dijelajahi:
+  - Bangunannya bisa dimasuki, masing-masing dengan interior sendiri.
+  - Ada NPC dengan tanda quest: ! emas untuk quest utama, ! kuning untuk quest baru, ? biru untuk yang sedang berjalan, dan ✓ hijau untuk yang siap diserahkan.
+  - Tersedia dialog, jurnal quest (tombol J), minimap, peta besar (tombol M), dan kontrol sentuh di ponsel.
+- **NPC guru memberi materi dan soal.** Setiap pulau punya 4 NPC guru. Guru memilih NPC pemberi untuk setiap materi lewat Studio Guru.
+- **Studio Guru** berisi:
+  - Buat, ubah, dan hapus pulau (nama, tema pelajaran, dan 6 gaya tampilan).
+  - Buat, ubah, dan hapus materi: judul, contoh Arab, arti, penjelasan, catatan, NPC pemberi, serta 1–30 soal dengan pembahasan.
+  - **Kelola akun pemain:** cari pemain lalu hapus akunnya dengan konfirmasi nama pengguna. Akun guru tidak bisa dihapus.
+- **Ruang ganti:** 12 karakter, 32 outfit, 25 benda, 47 aksesori (hanya satu yang bisa dipakai sekaligus), dan 12 pet yang mengikuti karakter. Semuanya terbuka seiring jumlah quest yang tuntas.
+- **Kota NAHWUTOPIA sebagai tempat berkumpul.** Pemain yang sedang online di kota saling terlihat berjalan bersama pet-nya, termasuk di dalam bangunan kota.
+  - Ada **Chat Kota**: tekan T atau buka panel chat di pojok layar. Pesan juga tampil sebagai gelembung di atas kepala pengirimnya.
+  - Chat hanya bisa dipakai di kota, tidak di pulau pelajaran.
+  - Server membatasi pengiriman (satu pesan per 1,5 detik, maksimal 120 karakter), menyensor kata kasar, dan menyimpan pesan selama 30 menit.
+  - Guru ditandai dengan label "Guru" berwarna emas.
+- **Peringkat global** dengan podium dan karakter beranimasi.
+- **Lobi multiplayer (balapan 2–4 pemain):**
+  - Peta jalur bersama: pemain berjalan, berlari, dan melompat dengan animasi, masing-masing diikuti pet-nya.
+  - Saat balapan, kunjungi pos 1–5 secara berurutan, lalu tekan E atau Ambil untuk membuka soal.
+  - Kartu ruangan menampilkan barisan pemain beranimasi, lintasan progres balapan, dan kartu rank dengan karakter yang bergerak.
+- **Karakter beranimasi** di Peringkat (podium), Lobi, dan layar hadiah.
 
-## Deploy dari GitHub ke Vercel
-1. Ekstrak ZIP. Commit **isinya** ke root repositori GitHub pada branch `main`. Pastikan `api/arena.py`, `dist/`, `server.py`, `requirements.txt`, `vercel.json`, `accounts.py`, `catalog.json`, dan `.github/workflows/pages.yml` ada di repositori.
-2. Siapkan database PostgreSQL persisten (misalnya Neon). Salin **pooled connection string** dengan TLS dari provider. Role database perlu izin membuat schema dan tabel pada database ini. Arena membuat schema `nahwuquest` saat permintaan pertama.
-3. Di Vercel, pilih **Add New → Project**, impor repositori, gunakan root proyek dan preset **Other**. Tambahkan environment variable `DATABASE_URL` untuk **Production** berisi connection string tadi. Simpan kredensial hanya di Vercel. Klik **Deploy**. Jika variabel diubah setelah deploy, pilih **Redeploy**.
-4. Buka domain produksi, daftar atau masuk dengan kata sandi, lalu buka **Lobi Multiplayer**. Pastikan tombol **Buat ruangan** muncul dan ruangan bisa dibuat. Gunakan domain produksi yang dapat diakses pemain tanpa login Vercel. Setiap push berikutnya ke branch produksi memicu deployment melalui integrasi GitHub Vercel.
+## Struktur proyek
 
-## Publikasikan juga ke GitHub Pages
-1. Di repositori GitHub pilih **Settings → Pages → Source → GitHub Actions**.
-2. Di **Settings → Secrets and variables → Actions → Variables**, buat **repository variable** bernama `ARENA_BACKEND_URL`. Isi dengan origin publik deployment Vercel, misalnya `https://nama-proyek.vercel.app`. Ganti contoh dengan domain milikmu, tanpa path atau `/api/arena`. Nilainya menjadi bagian dari frontend publik.
-3. Pilih **Actions → Publikasikan NahwuQuest → Run workflow** dari branch `main`. Push berikutnya ke `main` juga menerbitkan perubahan. Setelah mengganti variabel, jalankan workflow lagi.
-4. Buka URL dari **Settings → Pages**. Untuk mengecek kedua deployment, buat ruangan di Vercel, lalu masuk dari Pages dengan profil kedua menggunakan kode yang sama. Selesaikan balapan dan cek XP serta rank di kedua layar.
+```
+api/arena.py          Endpoint Vercel (Python, PostgreSQL via DATABASE_URL)
+server.py             Server lokal (statis + API, SQLite) dan mesin arena bersama
+accounts.py           Akun, sesi, validasi profil, materi guru (publish), kelola pemain
+catalog.json          Materi awal (dipakai sekali saat database pertama kali dibuat)
+dist/                 Frontend statis (tanpa build step)
+  index.html          Kerangka aplikasi
+  app.js              Aplikasi utama: login, navigasi + pembatasan akses, dashboard, kuis, ruang ganti, peringkat
+  village.js          Mesin dunia jelajah (kota), NPC, dialog, quest, jurnal, toko
+  islands.js          Atlas pulau + peta per pulau + NPC guru pulau
+  teacher-studio.js   Studio Guru (materi, soal, pulau, NPC, kelola akun)
+  arena.js            Lobi multiplayer (real-time lewat API)
+  village-art.js, art.js, hero.js, magic.js, pets*.js, equipment.js, atlas.js, regions.js, explore.js  Aset pixel art prosedural
+  theme.css, screens.css, fonts/, pixel.ttf, logo.png
+scripts/configure_pages.py   Menulis alamat API untuk build GitHub Pages
+.github/workflows/pages.yml  Publikasi otomatis ke GitHub Pages (opsional)
+```
 
-Vercel menyajikan game dan API. GitHub Pages menyajikan game yang menghubungi API Vercel yang sama. Kedua alamat berbagi ruangan dan database arena. Kedua alamat juga berbagi akun, progres, dan materi guru. Masuk sekali pada masing-masing alamat.
+## Menjalankan secara lokal
 
-## Arena multiplayer
-Jalankan **python3 server.py** dari folder proyek (Python 3.9+). Buka http://localhost:8000, masuk dengan profil, lalu pilih **Lobi Multiplayer**. Di Wi-Fi yang sama, teman membuka http://IP-LAN-KOMPUTER:8000 dengan alamat IP komputer yang menjalankan server. Gunakan server dan database yang sama untuk mengakses akun yang sudah dibuat. Untuk akses selain localhost gunakan HTTPS agar kata sandi terlindungi saat dikirim. Untuk internet, jalankan satu instance server di host Python dengan HTTPS dan penyimpanan persisten. PORT mengatur port (default 8000), NAHWU_DB mengatur lokasi berkas SQLite (default arena.sqlite3).
+Kebutuhan: Python 3.9+ (tanpa paket tambahan untuk server lokal).
 
-Buat ruangan Sprint I‘rāb atau Reli Susun Kalimat. Teman bergabung lewat daftar atau kode. Setelah 2–4 pemain menekan Saya siap, host memulai hitung mundur bersama. Setiap pemain mendapat lima soal dan urutan pilihan yang sama. Jawaban salah memberi jeda dua detik. Server menentukan urutan finis berdasarkan penerimaan jawaban benar terakhir dalam batas tiga menit. Pemain pertama mendapat 100 XP dan 30 RP, finisher lain 50 XP dan 12 RP. Keluar sebelum finis atau kehabisan waktu memberi 0. Rank berdasarkan RP kumulatif: Perunggu 0, Perak 60, Emas 150, Safir 300, Master 600. XP arena ditambahkan ke total XP profil. Skin tetap terbuka melalui quest Atlas.
+```bash
+python3 server.py            # buka http://localhost:8000
+# opsional: PORT=8000 NAHWU_DB=arena.sqlite3 TEACHER_ACCOUNT_IDS=<id_guru> python3 server.py
+```
 
-Muat ulang halaman lobi untuk melanjutkan balapan pada browser dan profil yang sama. Saat menunggu, kursi pemain yang tidak terhubung selama 60 detik dilepas. Host berpindah ke pemain berikutnya. Hadiah arena terhubung dengan identitas arena akun. Masuk kembali untuk mengambil rank dari server.
+## Mengaktifkan akun guru
 
-## Eksplorasi Atlas dan arena
-Di Map, tahan ←/→ atau A/D untuk berjalan. Tekan ↑, W, atau Spasi untuk melompat. Di ponsel gunakan tombol arah dan Lompat. Ketuk tanah untuk berjalan ke titik itu, atau pilih nama lokasi untuk berjalan ke sana. Jalur otomatis berhenti saat terhalang. Tekan Lompat agar perjalanan berlanjut. Dekati penanda quest lalu tekan E atau **Ambil**. Setiap tema mempunyai lokasi dan rintangan tersendiri, seperti lapak rempah dan peti di pasar, mata air dan batu pasir di oasis, serta perahu dan tong muatan di pelabuhan. Kamera mengikuti pemain. Quest buatan guru mendapat lokasi sesuai urutannya di wilayah tersebut.
+1. Daftar akun seperti biasa, lalu buka menu **Karakter** dan salin **ID akun**.
+2. Isi environment variable `TEACHER_ACCOUNT_IDS` dengan ID tersebut. Kalau ada beberapa guru, pisahkan dengan koma tanpa spasi.
+   - **Vercel:** Settings → Environment Variables (Production) → Redeploy.
+   - **Lokal:** set variabelnya sebelum menjalankan `python3 server.py`.
+3. Masuk ulang. Menu **Studio Guru** akan muncul.
 
-Dalam satu ruangan multiplayer, pemain dapat berkeliling dan melihat karakter teman sebelum mulai. Saat lomba dimulai, kunjungi pos 1–5 secara berurutan dan buka soal di tempatnya. Tombol **Jalan ke pos soal** membantu menavigasi. Waktu, jawaban, urutan finis, dan hadiah dikelola oleh server. Peta menyinkronkan posisi lewat API arena yang sama. Setelah memperbarui deployment, minta semua pemain memuat ulang game sebelum membuat ruangan baru.
+## Memperbarui proyek GitHub + Vercel yang sudah ada
 
-Untuk memperbarui instalasi lama, salin isi paket ke root repositori yang sudah terhubung dengan Vercel dan commit ke branch produksi. Pertahankan DATABASE_URL, TEACHER_ACCOUNT_IDS, dan ARENA_BACKEND_URL (untuk GitHub Pages) dari instalasi sebelumnya. Data akun, materi guru, dan progres memakai database yang sama.
+1. Salin **isi** folder ini ke root repositori yang sudah terhubung ke Vercel, lalu timpa file lama.
+2. Hapus file frontend lama yang sudah tidak dipakai, kalau masih ada di repositori:
+   - `dist/game.js`, `dist/style.css`, `dist/play.js`, `dist/account.js`, `dist/studio.js`, `dist/atlas.css`, `dist/extra.js`
+   - `dist/hero0.png` sampai `dist/hero3.png`, `dist/book.png`, `dist/potion.png`, `dist/scroll.png`, `dist/village.png`
+3. Jangan mengubah environment variable yang sudah ada (`DATABASE_URL`, `TEACHER_ACCOUNT_IDS`, `ARENA_BACKEND_URL`). Akun, progres, materi guru, dan peringkat tetap memakai database yang sama.
+4. Commit dan push ke branch produksi (`main`). Vercel akan men-deploy otomatis.
+5. Minta semua pemain memuat ulang halaman, karena pemain yang sedang terhubung masih memakai versi lama sampai halaman dimuat ulang.
 
-## Studio Guru dan pilihan map multiplayer
-Di Studio Guru, pilih **Buat map** atau **Ubah map**, tentukan **Tema visual map**, lalu terbitkan. Pilih Desa, Pasar, Oasis, Kebun, Pelabuhan, atau Benteng. Pilihan ini mengatur latar, lokasi pengambilan quest, dan rintangan. Tema pembelajaran tetap dapat ditulis tersendiri.
+Konfigurasi `vercel.json` tidak berubah: `outputDirectory` = `dist` dan function `api/arena.py`. Tidak ada build step.
 
-**Hapus map** menampilkan nama wilayah dan jumlah quest sebelum konfirmasi. Setelah dikonfirmasi, map dan materi quest ikut dihapus. XP serta skin dari quest yang sudah diselesaikan tetap dihitung. Pemain dapat memuat ulang untuk melihat perubahan. Jika seluruh map dihapus, guru dapat membuat map baru dari Studio Guru.
+## Deploy baru ke Vercel
 
-Pada Lobi Multiplayer, pembuat ruangan memilih map serta jenis balapan sebelum menekan **Buat ruangan**. Peserta bergabung di lintasan yang sama; soal mengikuti jenis balapan. Setiap ruangan menyimpan nama dan tema map saat dibuat sehingga perubahan atau penghapusan map tidak mengganggu lomba yang sedang berjalan.
+1. Push isi folder ini ke repositori GitHub (branch `main`).
+2. Siapkan PostgreSQL persisten (misalnya Neon) dan salin *pooled connection string* yang memakai TLS.
+3. Di Vercel: Add New → Project → impor repositori → preset **Other** → root proyek.
+4. Tambahkan environment variable **Production**:
+   - `DATABASE_URL`
+   - `TEACHER_ACCOUNT_IDS` (boleh diisi belakangan)
+5. Klik Deploy. Schema `nahwuquest` dan tabelnya dibuat otomatis saat permintaan pertama.
 
-## Quest, perlengkapan, dan peringkat global
-Di Studio Guru, gunakan **Hapus quest** di samping judul quest lalu konfirmasi. Map tetap dapat dimainkan dan XP penyelesaian terdahulu tetap tercatat. Menu **Peringkat Global** menampilkan semua akun pada database deployment, 25 pemain per halaman, diurutkan dari RP arena tertinggi. RP sama menghasilkan posisi yang sama. Posisi akun sendiri ditampilkan di atas daftar. Simbol rank muncul di profil dan lobi multiplayer.
+## GitHub Pages (opsional)
 
-## Ruang ganti dan pengelolaan akun
-Pilih **Perlengkapan** atau **Karakter → Atur penampilan**. Pilih kartu untuk melihat kombinasi pada karakter, termasuk mencoba barang yang masih terkunci. Setiap kartu terkunci mencantumkan jumlah quest berbeda yang perlu dituntaskan. Pengulangan quest tidak menambah hitungan. Hape dan kalung terbuka pada 2 quest, pedang bara dan topi pada 4, headset pada 8, dan trisula pada 12. Setelah semua bagian tersedia, tekan **Simpan kombinasi**. Penampilan tersimpan di akun dan terlihat di profil, Atlas, dan arena. Pemain lama tetap mendapat kredit untuk quest yang sudah selesai. Jika perlengkapan lama belum memenuhi syarat baru, slot tersebut kembali ke pilihan awal.
+Isi repository variable `ARENA_BACKEND_URL` dengan origin Vercel, misalnya `https://nama-proyek.vercel.app`. Lalu buka Settings → Pages → Source: GitHub Actions. Workflow `pages.yml` akan menerbitkan `dist/` yang terhubung ke API Vercel yang sama.
 
-Di **Studio Guru → Kelola akun pemain**, cari nama pengguna atau nama karakter, pilih **Hapus akun**, ketik nama pengguna yang ditampilkan, lalu konfirmasi. Akun siswa, sesi masuk, progres, dan peringkat akun tersebut dihapus. Akun guru dikecualikan. Data pemain lain dan materi kelas tetap tersedia.
+## Data & keamanan
 
-Klik nama pemain pada **Peringkat Global** untuk melihat avatar, perlengkapan, rank, posisi, dan RP. Kartu karakter menampilkan tampilan dasar, sedangkan pratinjau besar memakai kombinasi pilihanmu. Pedang bara menyala di ruang ganti, profil, dan map. Pengaturan pengurangan gerak menampilkan api diam.
+- Tidak ada rahasia di repositori. Kredensial hanya disimpan di environment variable. Lihat `.env.example`; file `.env` sudah diabaikan oleh git.
+- Kata sandi disimpan dengan PBKDF2-SHA256 (600.000 iterasi) dan salt. Sesi hanya disimpan sebagai hash. Login dibatasi 8 percobaan per 5 menit.
+- Profil yang dikirim pemain selalu divalidasi server:
+  - Perlengkapan dan pet hanya diterima kalau syarat jumlah quest-nya sudah terpenuhi.
+  - Progres quest dunia (`adventure`) dibatasi bentuk dan ukurannya.
+- **Beban chat dan kehadiran di Vercel:** setiap pemain di kota mengirim posisinya sekitar sekali per detik lewat `/api/arena`. Tabel `town` dan `chat` dibuat otomatis. Untuk kelas yang besar, pastikan paket database atau Vercel cukup.
+- Field baru pada data (kompatibel dengan data lama):
+  - `profile.pet`, `profile.petSkin`, `profile.adventure`
+  - `quest.npc`: indeks NPC pemberi materi (0–3). Kalau kosong, NPC dipilih otomatis sesuai urutan materi.
+
+## Kontrol
+
+- **Jelajah:** WASD atau tombol panah untuk berjalan, Shift untuk berlari, E untuk bicara/masuk/ambil, J untuk jurnal quest, M untuk peta. Bisa juga klik atau ketuk tanah untuk berjalan ke titik itu.
+- **Ponsel:** joystick di kiri dan tombol aksi di kanan.
+- **Keluar bangunan:** berjalan ke bawah lewat karpet pintu.

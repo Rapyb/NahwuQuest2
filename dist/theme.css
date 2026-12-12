@@ -1,0 +1,104 @@
+/* NAHWUTOPIA — design system "Senja Fantasi" (pixel art, mengikuti poster referensi) */
+@font-face{font-family:'Press Start 2P';src:url(./fonts/press-start-2p-latin-400-normal.woff2) format('woff2');font-display:swap}
+@font-face{font-family:'Quest Pixel';src:url(./pixel.ttf) format('truetype');font-display:swap}
+@font-face{font-family:'Pixelify Sans';src:url(./fonts/pixelify-sans-latin-400-normal.woff2) format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:'Pixelify Sans';src:url(./fonts/pixelify-sans-latin-700-normal.woff2) format('woff2');font-weight:700;font-display:swap}
+@font-face{font-family:Nunito;src:url(./fonts/nunito-latin-400-normal.woff2) format('woff2');font-weight:400;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:Nunito;src:url(./fonts/nunito-latin-ext-400-normal.woff2) format('woff2');font-weight:400;font-display:swap;unicode-range:U+0100-02AF,U+0304,U+0308,U+0329,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:Nunito;src:url(./fonts/nunito-latin-700-normal.woff2) format('woff2');font-weight:700;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:Nunito;src:url(./fonts/nunito-latin-ext-700-normal.woff2) format('woff2');font-weight:700;font-display:swap;unicode-range:U+0100-02AF,U+0304,U+0308,U+0329,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:Amiri;src:url(./fonts/amiri-arabic-400-normal.woff2) format('woff2');font-weight:400;font-display:swap;unicode-range:U+0600-06FF,U+0750-077F,U+0870-088E,U+0890-0891,U+0897-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FE74,U+FE76-FEFC}
+
+:root{
+  --ink:#1c1238;--ink2:#2d1f52;
+  --sky1:#2e4bd8;--sky2:#4a5fe6;--sky3:#7b63de;--sky4:#b26bd6;--sky5:#ea79b4;--sky6:#ff9a7a;--sky7:#ffc46b;
+  --gold:#ffd23f;--goldL:#fff09a;--goldD:#e0891c;--orange:#ff8a1f;
+  --parch:#fbe9c6;--parchL:#fff6e0;--parchD:#e6c992;--parchInk:#3b2414;
+  --wood:#a0602f;--woodL:#d08a48;--woodD:#5e3418;
+  --stone:#a497d8;--stoneL:#cdc3f0;--stoneD:#6c5fb0;
+  --grass:#4fc35a;--grassL:#9be36a;--grassD:#2a8a45;
+  --blue:#3d6be0;--blueL:#6a90ff;--blueD:#2a46a8;--red:#e8423c;--redD:#a8263a;--purple:#7a4cc8;
+  --ok:#4fc35a;--bad:#e8423c;--text:#fff8f0;--muted:#5e4a6e;
+  --font-title:'Press Start 2P','Pixelify Sans',monospace;
+  --font-display:'Pixelify Sans','Quest Pixel',system-ui,sans-serif;
+  --font-ui:'Pixelify Sans',system-ui,sans-serif;
+  --font-body:Nunito,system-ui,sans-serif;
+  --font-ar:Amiri,'Noto Naskh Arabic','Times New Roman',serif;
+  --edge:0 -4px 0 0 var(--ink),0 4px 0 0 var(--ink),-4px 0 0 0 var(--ink),4px 0 0 0 var(--ink);
+}
+img,canvas{image-rendering:pixelated}
+
+/* Teks di atas langit: garis tepi gelap ala arcade */
+.outlined{color:#fff;text-shadow:-3px 0 var(--ink),3px 0 var(--ink),0 -3px var(--ink),0 3px var(--ink),-2px -2px var(--ink),2px 2px var(--ink),-2px 2px var(--ink),2px -2px var(--ink),4px 5px 0 #3a1f6e}
+.outlined-sm{color:#fff;text-shadow:-2px 0 var(--ink),2px 0 var(--ink),0 -2px var(--ink),0 2px var(--ink),2px 3px 0 #3a1f6e}
+
+/* --- Tombol arcade --- */
+.btn{--bg:var(--stone);--bgH:var(--stoneL);--fg:var(--ink);--lo:var(--stoneD);--hi:#ffffff88;
+  position:relative;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:10px 20px;margin:4px;
+  font:700 16px/1.1 var(--font-ui);letter-spacing:.03em;color:var(--fg);background:var(--bg);border:0;border-radius:0;cursor:pointer;text-decoration:none;user-select:none;
+  box-shadow:var(--edge),inset 0 -5px 0 0 var(--lo),inset 0 4px 0 0 var(--hi),0 8px 0 0 #1c123855;transition:transform .08s,filter .15s}
+.btn:hover:enabled{background:var(--bgH);transform:translateY(-2px)}
+.btn:active:enabled{transform:translateY(3px);box-shadow:var(--edge),inset 0 -2px 0 0 var(--lo),inset 0 3px 0 0 #00000022}
+.btn:disabled{filter:grayscale(.8) brightness(.85);cursor:not-allowed}
+.btn:focus-visible{outline:3px solid #fff;outline-offset:7px}
+.btn-gold{--bg:linear-gradient(#fff09a 0 18%,#ffd23f 18% 60%,#ffad24 60%);--bgH:linear-gradient(#fff6c0 0 18%,#ffe066 18% 60%,#ffbf3a 60%);--fg:#3b1a08;--lo:#d0701a;--hi:#fffbe0}
+.btn-green{--bg:linear-gradient(#b6f07a 0 18%,#4fc35a 18% 60%,#38a44a 60%);--bgH:linear-gradient(#cdf8a0 0 18%,#66d470 18% 60%,#45b456 60%);--fg:#0f2c14;--lo:#24783a;--hi:#e4ffc8}
+.btn-blue{--bg:linear-gradient(#8fb0ff 0 18%,#3d6be0 18% 60%,#2f58c8 60%);--bgH:linear-gradient(#a8c2ff 0 18%,#5580f0 18% 60%,#3d66d8 60%);--fg:#fff;--lo:#1f3a96;--hi:#c4d4ff}
+.btn-red{--bg:linear-gradient(#ff9a8a 0 18%,#e8423c 18% 60%,#cc3030 60%);--bgH:linear-gradient(#ffb0a0 0 18%,#f05a50 18% 60%,#d83a3a 60%);--fg:#fff;--lo:#8a1e2a;--hi:#ffc8c0}
+.btn-wood{--bg:repeating-linear-gradient(0deg,#a0602f 0 6px,#8f5428 6px 8px);--bgH:repeating-linear-gradient(0deg,#b06a35 0 6px,#9c5c2c 6px 8px);--fg:#fff3dc;--lo:#5e3418;--hi:#d08a48}
+.btn-parch{--bg:var(--parch);--bgH:var(--parchL);--fg:var(--parchInk);--lo:var(--parchD);--hi:#fff}
+.btn-ghost{--bg:#ffffff26;--bgH:#ffffff40;--fg:#fff;--lo:#00000022;--hi:#ffffff55;text-shadow:2px 2px 0 var(--ink)}
+.btn-sm{min-height:36px;padding:7px 13px;font-size:14px}
+.btn-lg{min-height:58px;padding:13px 30px;font-size:20px}
+.btn-block{display:flex;width:calc(100% - 8px)}
+
+/* --- Panel material --- */
+.parchment{position:relative;color:var(--parchInk);padding:24px;margin:10px;background:var(--parch);
+  background-image:radial-gradient(circle at 15% 10%,#fff6e0 0,transparent 35%),radial-gradient(circle at 85% 95%,#ecd09a 0,transparent 40%);
+  box-shadow:0 0 0 4px var(--goldD),0 0 0 7px var(--gold),0 0 0 10px var(--ink),inset 0 0 0 3px #f0d8a8,inset 0 -8px 0 3px #e6c99266,0 14px 0 6px #1c123844}
+.parchment:before,.parchment:after{content:'';position:absolute;width:14px;height:14px;background:var(--gold);box-shadow:0 0 0 3px var(--ink),inset -3px -3px 0 var(--goldD),inset 3px 3px 0 var(--goldL);top:-12px;left:-12px}
+.parchment:after{left:auto;right:-12px}
+.parchment h1,.parchment h2,.parchment h3{color:#2a1608}
+.parchment .muted{color:#7a5b40}
+.wood{position:relative;color:#fff3dc;padding:20px;margin:6px;background:repeating-linear-gradient(0deg,#a0602f 0 14px,#8f5428 14px 16px,#a0602f 16px 30px,#7f4a22 30px 32px);
+  box-shadow:var(--edge),inset 0 0 0 3px #c47a40,inset 0 -6px 0 3px #5e341855}
+.wood h2,.wood h3{color:#fff3dc;text-shadow:2px 2px 0 var(--woodD)}
+.stone{position:relative;color:var(--ink);padding:16px;margin:6px;background:var(--stone);
+  background-image:linear-gradient(90deg,transparent 0 48%,#00000010 48% 52%,transparent 52%),linear-gradient(0deg,transparent 0 48%,#00000010 48% 52%,transparent 52%);background-size:40px 24px;
+  box-shadow:var(--edge),inset 0 4px 0 var(--stoneL),inset 0 -6px 0 var(--stoneD)}
+.panel{position:relative;background:#2d1f52e6;color:var(--text);padding:20px;margin:6px;box-shadow:var(--edge),inset 0 0 0 3px #4a3a80,inset 0 -6px 0 3px #00000033}
+
+/* --- Tipografi --- */
+.eyebrow{display:inline-flex;align-items:center;gap:8px;font:700 13px/1 var(--font-ui);letter-spacing:.14em;text-transform:uppercase;color:#a8460f}
+.eyebrow:before{content:'';width:9px;height:9px;background:var(--gold);box-shadow:0 0 0 2px var(--ink)}
+.wood .eyebrow,.panel .eyebrow{color:var(--goldL)}
+.muted{color:var(--muted)}
+.ar{font-family:var(--font-ar);direction:rtl;unicode-bidi:isolate}
+
+/* --- Tag & lencana --- */
+.tag{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;font:700 12px/1.1 var(--font-ui);letter-spacing:.05em;background:#fff6e0;color:var(--parchInk);box-shadow:0 0 0 3px var(--ink),inset 0 -3px 0 var(--parchD)}
+.tag-ok{background:#b6f07a;box-shadow:0 0 0 3px var(--ink),inset 0 -3px 0 #4fc35a}.tag-gold{background:var(--gold);box-shadow:0 0 0 3px var(--ink),inset 0 -3px 0 var(--goldD)}
+.tag-blue{background:var(--blue);color:#fff;box-shadow:0 0 0 3px var(--ink),inset 0 -3px 0 var(--blueD)}.tag-purple{background:var(--purple);color:#fff;box-shadow:0 0 0 3px var(--ink),inset 0 -3px 0 #4f2e94}
+.rankBadge{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;font:700 13px var(--font-ui);padding:4px 10px;color:var(--ink);box-shadow:0 0 0 3px var(--ink),inset 0 -3px 0 #00000033}
+.rankPerunggu{background:#e8a878}.rankPerak{background:#dfe6f0}.rankEmas{background:var(--gold)}.rankSafir{background:#7fc8ff}.rankMaster{background:#d9a0ff}
+
+/* --- Bar progres --- */
+.meter{position:relative;height:18px;background:#2d1f52;box-shadow:0 0 0 3px var(--ink);overflow:hidden}
+.meter i{position:absolute;inset:0 auto 0 0;background:linear-gradient(#fff09a 0 30%,#ffd23f 30% 65%,#ff961e 65%);transition:width .5s steps(8)}
+.meter:after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 14px,#1c123855 14px 16px)}
+.meter.green i{background:linear-gradient(#cdf8a0 0 30%,#4fc35a 30% 65%,#2a8a45 65%)}
+.meter.blue i{background:linear-gradient(#a8c2ff 0 30%,#3d6be0 30% 65%,#2a46a8 65%)}
+
+.pxIcon{display:inline-block;vertical-align:middle;flex:none}
+.pxTitle{display:block;image-rendering:pixelated}
+
+@keyframes pxBob{50%{transform:translateY(-4px)}}
+@keyframes pxFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+@keyframes pxFly{0%{transform:translate(-30vw,20px)}50%{transform:translate(40vw,-10px)}100%{transform:translate(110vw,20px)}}
+@keyframes pxDrift{from{transform:translateX(-30%)}to{transform:translateX(130vw)}}
+@keyframes pxShake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+@keyframes pxPop{0%{transform:scale(.6);opacity:0}70%{transform:scale(1.08)}100%{transform:scale(1);opacity:1}}
+@keyframes pxRise{from{transform:translateY(16px);opacity:0}to{transform:none;opacity:1}}
+@keyframes pxShine{0%,100%{filter:brightness(1)}50%{filter:brightness(1.3)}}
+@keyframes pxGlow{0%,100%{box-shadow:0 0 0 3px var(--ink),0 0 10px 2px #ffd23f88}50%{box-shadow:0 0 0 3px var(--ink),0 0 22px 8px #ffd23fcc}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
